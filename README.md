@@ -58,8 +58,8 @@ npm run sync       # sincroniza clubes com dados velhos (CLUB_ID=… para um clu
 2. **Sincronização pelo GitHub Actions.** A EA (Akamai) bloqueia os IPs da Vercel/AWS — testado:
    HTTP 403 a partir da Vercel, HTTP 200 a partir do GitHub Actions com Node 22+ (o Node 20 é
    bloqueado pela "impressão digital" da conexão). Por isso quem conversa com a EA em produção é
-   o workflow [`.github/workflows/sync-clubs.yml`](.github/workflows/sync-clubs.yml), que roda a
-   cada 15 min (grátis em repositório público) e grava direto no Supabase. Configure em
+   o workflow [`.github/workflows/sync-clubs.yml`](.github/workflows/sync-clubs.yml) (grátis em
+   repositório público), que grava direto no Supabase. Configure em
    **Settings → Secrets and variables → Actions**:
 
    | Tipo | Nome | Valor |
@@ -70,7 +70,13 @@ npm run sync       # sincroniza clubes com dados velhos (CLUB_ID=… para um clu
 
    Para adicionar um clube novo manualmente: **Actions → Sincronizar clubes → Run workflow** com
    o ID do clube na EA.
-3. **Opcional — "Atualizar" na hora.** Crie um token *fine-grained* no GitHub com acesso só a
+3. **Agendamento a cada 15 min.** Quem chama o workflow é o próprio Supabase (pg_cron + pg_net,
+   [`20261224_scheduled_sync.sql`](supabase/migrations/20261224_scheduled_sync.sql)): o
+   agendamento do GitHub atrasa horas e só fica de reserva
+   ([`sync-clubs-reserva.yml`](.github/workflows/sync-clubs-reserva.yml)). No painel do Supabase,
+   em **Integrations → Vault**, crie o segredo `github_dispatch_token` com um token
+   *fine-grained* igual ao do passo 4.
+4. **Opcional — "Atualizar" na hora.** Crie um token *fine-grained* no GitHub com acesso só a
    este repositório e permissão **Actions: Read and write**, e coloque em `GITHUB_DISPATCH_TOKEN`
    na Vercel. Aí o botão "Atualizar" e a abertura de um clube com dados velhos pedem a
    sincronização ao Actions (os dados chegam em 1–2 min). Sem o token, vale o agendamento.
@@ -125,9 +131,9 @@ pesquisa → resultado da EA → "Ver estatísticas" (Server Action)
 - **Idempotente**: tudo é upsert sobre unique constraints; rodar duas vezes não duplica nada.
 - **Dados parciais**: falha em jogadores ou em um tipo de partida não aborta — vira aviso.
 - **Proteção da EA**: o mesmo clube não é ressincronizado em menos de 2 minutos.
-- **Gatilhos**: GitHub Actions a cada 15 min; botão "Atualizar"; abertura do clube com dados
-  com mais de 20 min (em segundo plano). Onde a EA bloqueia o servidor (Vercel), os dois últimos
-  pedem a sincronização ao GitHub Actions (`requestClubSync`).
+- **Gatilhos**: Supabase a cada 15 min (chama o GitHub Actions); botão "Atualizar"; abertura do
+  clube com dados com mais de 20 min (em segundo plano). Onde a EA bloqueia o servidor (Vercel),
+  os dois últimos pedem a sincronização ao GitHub Actions (`requestClubSync`).
 - **Fingerprint**: `ea:<matchId>`; sem ID confiável, `fp:sha256(clube|adversário|data|placar)`.
 
 ### Banco

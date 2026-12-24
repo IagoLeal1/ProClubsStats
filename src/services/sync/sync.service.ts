@@ -19,8 +19,8 @@ export const MIN_SYNC_INTERVAL_MS = 2 * 60 * 1000;
 
 /**
  * Dados mais velhos que isso disparam sincronização automática ao abrir o
- * clube. Maior que o intervalo do agendamento (15 min) no GitHub Actions, para
- * a abertura só agir quando o agendamento atrasar.
+ * clube. Maior que o intervalo do agendamento (15 min, no Supabase), para a
+ * abertura só agir quando o agendamento atrasar.
  */
 export const AUTO_SYNC_AFTER_MS = 20 * 60 * 1000;
 

@@ -4,8 +4,13 @@
 # Os servidores do GitHub são aceitos com Node 22+ (o Node 20 é bloqueado pela
 # "impressão digital" da conexão).
 #
-# A EA só guarda as 10 últimas partidas por tipo: rodar a cada 15 min garante
-# que nenhuma partida se perca (10 jogos levam mais de 2 h e meia).
+# A EA só guarda as 10 últimas partidas por tipo: rodar a cada 15 min evita que
+# partidas se percam (10 jogos levam mais de 2 h e meia). Quem pede as execuções:
+#   Supabase, a cada 15 min (supabase/migrations/20261224_scheduled_sync.sql)
+#   o site, no botão "Atualizar" e na visita a um clube com dados velhos
+#   sync-clubs-reserva.yml, o agendamento do GitHub, que atrasa e fica de reserva
+# Não coloque "schedule" aqui: o GitHub desliga workflows agendados após 60 dias sem
+# atividade no repositório, e aí os pedidos acima também parariam.
 #
 # Configuração (uma vez), em Settings → Secrets and variables → Actions:
 #   variável NEXT_PUBLIC_SUPABASE_URL
@@ -17,8 +22,6 @@
 name: Sincronizar clubes
 
 on:
-  schedule:
-    - cron: "*/15 * * * *"
   workflow_dispatch:
     inputs:
       club_id:

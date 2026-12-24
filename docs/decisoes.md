@@ -39,15 +39,19 @@ a regra da conta aparece na tela. Exemplos do que isso já decidiu:
   (`workflow_dispatch`, com `GITHUB_DISPATCH_TOKEN`).
 - A EA só devolve as **10 últimas partidas de cada tipo**: tudo é salvo a cada sincronização e
   nunca apagado. Se passarem mais de 10 jogos de liga sem sincronizar, partidas se perdem (já
-  aconteceu 1 vez, entre 28/10 e 02/11/2026).
-- O agendamento `*/15` do GitHub atrasa muito na prática (média de ~5 h em novembro/2026).
-  Proposta em aberto: disparar o robô a cada 15 min pelo Supabase (pg_cron + pg_net), com o
-  token guardado no cofre do Supabase.
-- `GITHUB_DISPATCH_TOKEN` é um token fine-grained (só este repositório, Actions: read and
-  write). Ele expira: quando o botão "Atualizar" disser que o acesso ao GitHub expirou, gerar
-  outro, trocar na Vercel e fazer redeploy.
-- **Segredos** (chave secreta do Supabase, tokens) ficam só no `.env.local`, na Vercel e nos
-  secrets do GitHub, colocados pelo dono. Nunca pedir, colar ou commitar esses valores.
+  aconteceu entre 28/10 e 02/11/2026 e entre 07/12 e 08/12/2026).
+- Quem dispara o robô a cada 15 min é o **Supabase** (pg_cron + pg_net, função
+  `private.request_club_sync()`), com o token no cofre (`github_dispatch_token`). O agendamento
+  `*/15` do GitHub atrasa muito (de 3 a 10 h em dezembro/2026) e ficou só de reserva, em
+  `sync-clubs-reserva.yml`. Não voltar com `schedule` no `sync-clubs.yml`: o GitHub desliga
+  workflows agendados após 60 dias sem atividade no repositório.
+- `GITHUB_DISPATCH_TOKEN` (na Vercel, botão "Atualizar") e `github_dispatch_token` (no cofre do
+  Supabase, agendamento) são dois tokens fine-grained (só este repositório, Actions: read and
+  write). O GitHub sugere 30 dias de validade: criar **sem vencimento**. Quando o botão disser que
+  o acesso ao GitHub expirou, gerar outro, trocar na Vercel e fazer redeploy. Se o agendamento
+  parar, conferir `net._http_response` no Supabase (401 = token vencido) e trocar no cofre.
+- **Segredos** (chave secreta do Supabase, tokens) ficam só no `.env.local`, na Vercel, nos
+  secrets do GitHub e no cofre do Supabase, colocados pelo dono. Nunca pedir, colar ou commitar esses valores.
 
 ## Como as contas funcionam
 

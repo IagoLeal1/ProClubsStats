@@ -1,0 +1,31 @@
+# Reserva do agendamento.
+#
+# Quem dispara a sincronização a cada 15 min é o Supabase (pg_cron, ver
+# supabase/migrations/20261224_scheduled_sync.sql). Este agendamento do GitHub atrasa
+# horas, mas mantém os dados andando se o token guardado no Supabase parar de valer.
+#
+# Fica separado de sync-clubs.yml porque o GitHub desliga workflows AGENDADOS de
+# repositórios públicos com 60 dias sem atividade: assim, se este for desligado, o robô
+# continua aceitando os pedidos do Supabase e do site.
+name: Sincronizar clubes (reserva)
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+jobs:
+  request:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Pedir a sincronização
+        run: gh workflow run sync-clubs.yml --repo "$GITHUB_REPOSITORY" --ref main
+
+      - name: Renovar o agendamento (evita o desligamento por inatividade)
+        run: gh api --method PUT "repos/$GITHUB_REPOSITORY/actions/workflows/sync-clubs-reserva.yml/enable"

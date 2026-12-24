@@ -91,7 +91,7 @@ export const MAP_EDGES: MapEdge[] = [
   { id: "vercel-actions", from: "vercel", to: "actions", label: "pede sincronização", detail: "workflow_dispatch" },
   { id: "actions-ea", from: "actions", to: "ea", label: "busca clube, membros", detail: "e partidas" },
   { id: "actions-supabase", from: "actions", to: "supabase", label: "grava", detail: "chave secreta" },
-  { id: "supabase-actions", from: "supabase", to: "actions", label: "lista clubes", detail: "desatualizados" },
+  { id: "supabase-actions", from: "supabase", to: "actions", label: "dispara a cada 15 min", detail: "e lista os clubes" },
 ];
 
 export interface ScenarioStep {
@@ -209,14 +209,14 @@ export const SCENARIOS: Scenario[] = [
     label: "A cada 15 min",
     steps: [
       {
-        node: "actions",
+        node: "supabase",
         title: "O relógio dispara",
-        text: "O GitHub roda o workflow sozinho a cada 15 minutos, mesmo sem ninguém no site. Em horários de pico ele pode atrasar alguns minutos.",
+        text: "A cada 15 minutos o próprio banco pede uma execução ao GitHub, mesmo sem ninguém no site. O agendamento do GitHub atrasa horas, então fica só de reserva.",
       },
       {
         edge: "supabase-actions",
         node: "actions",
-        title: "Escolhe os clubes",
+        title: "O robô escolhe os clubes",
         text: "Até 20 clubes sem sincronizar há mais de 10 minutos, começando pelos mais antigos.",
       },
       {
@@ -519,6 +519,12 @@ export const ENV_VARS: EnvVar[] = [
     purpose: "Deixa o site pedir uma sincronização ao GitHub Actions",
     secret: true,
   },
+  {
+    name: "github_dispatch_token",
+    where: "Cofre do Supabase",
+    purpose: "Deixa o banco disparar o robô a cada 15 minutos",
+    secret: true,
+  },
   { name: "EA_API_BASE_URL", where: "Opcional", purpose: "Troca o endereço da EA (padrão: proclubs.ea.com/api/fc)" },
 ];
 
@@ -550,7 +556,11 @@ export const CHANGE_GUIDES: ChangeGuide[] = [
     want: "Arquétipos e pontos fortes do FC",
     paths: ["src/lib/formations/archetypes.ts", "src/lib/formations/attributes.ts"],
   },
-  { want: "Frequência da sincronização", paths: [".github/workflows/sync-clubs.yml"] },
+  {
+    want: "Frequência da sincronização",
+    paths: ["supabase/migrations/", ".github/workflows/sync-clubs-reserva.yml"],
+    note: "O relógio é a tarefa sync-clubs, no Supabase. O agendamento do GitHub é a reserva.",
+  },
   { want: "Uma tabela ou coluna nova no banco", paths: ["supabase/migrations/", "supabase/schema.sql", "src/types/database.ts"] },
   { want: "Esta página", paths: ["src/app/arquitetura/", "src/components/architecture/content.ts"] },
 ];
